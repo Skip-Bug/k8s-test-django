@@ -12,7 +12,7 @@ services:
     build: backend_main_django
     image: django_app
     volumes:
-      - ./backend_main_django:/code
+      - ./backend_main_django/src:/webapp/src
       - media_data:/media
     environment: 
       SECRET_KEY: ${WEB_SECRET_KEY-REPLACE_ME}
