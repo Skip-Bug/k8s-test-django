@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name  : django-app
+  labels:
+    app : django-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app : django-app
+  template:
+    metadata:
+      labels:
+        app : django-app
+    spec:
+      containers:
+        - name: django-app
+          image: docker.io/library/django_app:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          env:
+            - name : ALLOWED_HOSTS
+              value: "127.0.0.1,localhost"
+            - name : DEBUG
+              value: "True"
+          envFrom:
+            - secretRef:
+                name: django-secret

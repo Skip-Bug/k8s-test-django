@@ -111,3 +111,67 @@ $ docker compose up --build -d web
 `ALLOWED_HOSTS` -- настройка Django со списком разрешённых адресов. Если запрос прилетит на другой адрес, то сайт ответит ошибкой 400. Можно перечислить несколько адресов через запятую, например `127.0.0.1,192.168.0.1,site.test`. [Документация Django](https://docs.djangoproject.com/en/4.2/ref/settings/#allowed-hosts).
 
 `DATABASE_URL` -- адрес для подключения к базе данных PostgreSQL. Другие СУБД сайт не поддерживает. [Формат записи](https://github.com/jacobian/dj-database-url#url-schema).
+
+> **Для docker-compose** те же переменные задаются с префиксом `WEB_`:
+> `WEB_SECRET_KEY`, `WEB_DEBUG`, `WEB_ALLOWED_HOSTS`.
+> Значения для них указываются в файле `.env` (см. ниже), список переменных
+> с примерами значений -- в `.env.example`.
+> `WEB_DATABASE_URL` задавать не нужно: `docker-compose.yml` собирает
+> `DATABASE_URL` из `POSTGRES_USER`, `POSTGRES_PASSWORD` и `POSTGRES_DB`.
+> Если переменная не задана, используется значение по умолчанию
+> из `docker-compose.yml`.
+
+### Файл `.env` для docker compose
+
+Значения переменных задаются в файле `.env` в корне проекта.
+`docker compose` подхватывает его автоматически и подставляет значения
+в подстановки `${...}` внутри `docker-compose.yml`.
+
+!!! Важно. Файл `.env` не должен попасть в Git так как содержит секретные данные.
+В Git попадает только шаблон `.env.example`. Файл `.env` исключён из Git
+через `.gitignore`, поэтому его нужно создать локально:
+
+```shell
+# Скопируйте шаблон и отредактируйте значения
+cp .env.example .env
+```
+
+Все переменные в `.env.example` заполнены учебными значениями, поэтому
+шаг необязателен: без `.env` Compose возьмёт значения из подстановок
+по умолчанию в `docker-compose.yml`. Файл нужен, если хотите переопределить
+пароль БД или `SECRET_KEY` на своём компьютере.
+
+## Развёртывание в Kubernetes
+
+### Создание секрета
+
+Секрет содержит чувствительные данные: `SECRET_KEY` и `DATABASE_URL`.
+
+!!! Важно `django-secret.yml` не должен попасть в Git так как содержит секретные данные. Чтобы его создать выполните следующий шаг:
+
+```shell
+# Скопируйте шаблон рядом с остальными манифестами
+cp django-secret.example.yml k8s/django-secret.yml
+# Отредактируйте k8s/django-secret.yml и подставьте свои значения
+kubectl apply -f k8s/django-secret.yml
+```
+
+> **Не применяйте `django-secret.example.yml` напрямую** -- в нём заглушки
+> вместо значений, приложение с ними не запустится.
+
+### Запуск приложения
+
+Секрет должен существовать в кластере **до** деплоймента: `django-deployment.yml`
+не содержит значений, он ссылается на Secret `django-secret` через `envFrom`.
+Иначе под не запустится.
+
+```shell
+kubectl apply -f k8s
+```
+
+Проверьте статус подов:
+
+```shell
+kubectl get pods -l app=django-app
+kubectl logs -l app=django-app
+```

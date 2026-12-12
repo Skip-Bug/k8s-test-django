@@ -2,3 +2,8 @@
 __pycache__/
 *.py[cod]
 *$py.class
+
+.env
+.venv
+
+k8s/django-secret.yml
