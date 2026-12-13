@@ -20,11 +20,8 @@ spec:
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
-          env:
-            - name : ALLOWED_HOSTS
-              value: "127.0.0.1,localhost"
-            - name : DEBUG
-              value: "True"
           envFrom:
+            - configMapRef:
+                name: django-config
             - secretRef:
                 name: django-secret

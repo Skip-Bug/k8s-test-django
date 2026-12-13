@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: django-config
+data:
+  ALLOWED_HOSTS: "star-burger.test,127.0.0.1,localhost"
+  DEBUG: "False"

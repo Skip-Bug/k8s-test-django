@@ -143,6 +143,28 @@ cp .env.example .env
 
 ## Развёртывание в Kubernetes
 
+### Настройки приложения (ConfigMap)
+
+Несекретные настройки Django вынесены в `k8s/django-config.yml` (объект
+`ConfigMap` с именем `django-config`):
+
+- `ALLOWED_HOSTS` -- домены, по которым доступен сайт. Новый домен нужно
+  добавлять именно сюда;
+- `DEBUG` -- режим отладки. Для развёрнутого приложения установлен `"False"`.
+
+Деплоймент читает ConfigMap целиком через `envFrom: configMapRef`, поэтому
+дублировать эти переменные в `django-deployment.yml` не нужно.
+
+После правки `k8s/django-config.yml` примените его и перезапустите поды:
+
+```shell
+kubectl apply -f k8s/django-config.yml
+kubectl rollout restart deployment/django-app
+```
+
+`rollout restart` обязателен: переменные окружения подставляются при создании
+контейнера, без перезапуска под продолжит работать со старыми значениями.
+
 ### Создание секрета
 
 Секрет содержит чувствительные данные: `SECRET_KEY` и `DATABASE_URL`.
@@ -161,17 +183,87 @@ kubectl apply -f k8s/django-secret.yml
 
 ### Запуск приложения
 
-Секрет должен существовать в кластере **до** деплоймента: `django-deployment.yml`
-не содержит значений, он ссылается на Secret `django-secret` через `envFrom`.
-Иначе под не запустится.
+Можно запустить приложение в Kubernetes с помощью одной команды:
 
 ```shell
 kubectl apply -f k8s
 ```
 
-Проверьте статус подов:
+Или поочередно запустить манифесты из папки `k8s`:
+Например:
 
 ```shell
-kubectl get pods -l app=django-app
-kubectl logs -l app=django-app
+kubectl apply -f k8s/django-deployment.yml
 ```
+
+Дождитесь запуска подов:
+
+```shell
+kubectl get pods -l app=django-app --watch
+```
+
+### Включение Ingress-контроллера
+
+Ingress работает через контроллер nginx. В minikube он включается отдельно:
+
+```shell
+minikube addons enable ingress
+kubectl get pods -n ingress-nginx
+```
+
+Дождитесь, пока поды контроллера перейдут в статус `Running`.
+
+### Доступ по домену
+
+Ingress принимает запросы на домен `star-burger.test`. Чтобы браузер на вашем
+компьютере обращался по этому имени к кластеру, добавьте запись в файл `hosts`:
+
+- Узнайте IP кластера:
+
+  ```shell
+  minikube ip
+  ```
+
+- Добавьте строку в файл `hosts`:
+  - Windows: `C:\Windows\System32\drivers\etc\hosts`
+  - Linux и macOS: `/etc/hosts`
+
+  ```text
+  <IP из minikube ip> star-burger.test
+  ```
+
+- Проверьте, что Ingress создан и получил адрес:
+
+  ```shell
+  kubectl get ingress
+  ```
+
+Сайт будет доступен по адресу [http://star-burger.test/](http://star-burger.test/).
+
+> **Примечание для пользователей Windows 10 и Docker Desktop**
+>
+> Если Minikube запущен с драйвером Docker, IP-адрес, полученный командой
+> `minikube ip`, может быть недоступен непосредственно из Windows из-за
+> особенностей сетевого взаимодействия Docker Desktop.
+>
+> В этом случае используйте туннель Minikube:
+>
+> - Откройте PowerShell от имени администратора и запустите:
+>
+>   ```shell
+>   minikube tunnel
+>   ```
+>
+> - Не закрывайте терминал, пока используете сайт.
+> - Вместо IP-адреса Minikube укажите в файле `hosts`:
+>
+>   ```text
+>   127.0.0.1 star-burger.test
+>   ```
+>
+> После этого сайт будет доступен по адресу
+> [http://star-burger.test/](http://star-burger.test/).
+
+> Домен `star-burger.test` указан в `k8s/ingress.yaml` и продублирован
+> в `ALLOWED_HOSTS` внутри `k8s/django-config.yml`. Если меняете домен,
+> поменяйте его в обоих файлах, иначе Django ответит ошибкой 400.
