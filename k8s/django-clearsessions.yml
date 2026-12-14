@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: django-clearsessions
+spec:
+  schedule: "0 0 * * *"
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        metadata:
+          labels:
+            app: django-clearsessions
+        spec:
+          restartPolicy: Never
+          containers:
+          - name: django-app
+            image: docker.io/library/django_app:latest
+            imagePullPolicy: IfNotPresent
+            workingDir: /webapp/src
+            command:
+              - python
+              - manage.py
+              - clearsessions
+            envFrom:
+            - configMapRef:
+                name: django-config
+            - secretRef:
+                name: django-secret

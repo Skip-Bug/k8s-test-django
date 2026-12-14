@@ -206,6 +206,36 @@ kubectl get pods -l app=django-app --watch
 
 Ingress работает через контроллер nginx. В minikube он включается отдельно:
 
+### Очистка сессий
+
+Устаревшие записи сессий удаляются из базы командой Django `clearsessions`.
+В кластере она выполняется автоматически через `CronJob` из манифеста
+`k8s/django-clearsessions.yml` -- раз в сутки, в 00:00.
+
+Проверить, что `CronJob` создан:
+
+```shell
+minikube addons enable ingress
+kubectl get pods -n ingress-nginx
+kubectl get cronjob django-clearsessions
+```
+
+Запустить очистку вручную, не дожидаясь расписания:
+
+```shell
+kubectl create job django-clearsessions-manual --from=cronjob/django-clearsessions
+```
+
+Посмотреть логи ручного запуска:
+
+```shell
+kubectl logs job/django-clearsessions-manual
+```
+
+### Включение Ingress-контроллера
+
+Ingress работает через контроллер nginx. В minikube он включается отдельно:
+
 ```shell
 minikube addons enable ingress
 kubectl get pods -n ingress-nginx
