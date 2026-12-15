@@ -5,6 +5,7 @@ metadata:
 spec:
   backoffLimit: 3
   ttlSecondsAfterFinished: 300
+  activeDeadlineSeconds: 60
   template:
     spec:
       restartPolicy: OnFailure
