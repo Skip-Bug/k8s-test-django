@@ -4,9 +4,10 @@ metadata:
   name: django-migrate
 spec:
   backoffLimit: 3
-  ttlSecondsAfterFinished: 1800
+  ttlSecondsAfterFinished: 300
   template:
     spec:
+      restartPolicy: OnFailure
       containers:
       - name: django-app
         image: docker.io/library/django_app:latest
