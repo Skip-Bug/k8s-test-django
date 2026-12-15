@@ -4,9 +4,18 @@ metadata:
   name: django-clearsessions
 spec:
   schedule: "0 0 * * *"
+  timeZone: "Europe/Moscow"
+  concurrencyPolicy: Forbid
+
+  startingDeadlineSeconds: 3600
+
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+
   jobTemplate:
     spec:
       backoffLimit: 3
+      ttlSecondsAfterFinished: 86400
       template:
         metadata:
           labels:

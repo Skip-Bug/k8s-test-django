@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: django-migrate
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 1800
+  template:
+    spec:
+      containers:
+      - name: django-app
+        image: docker.io/library/django_app:latest
+        imagePullPolicy: IfNotPresent
+        workingDir: /webapp/src
+        command:
+          - python
+          - manage.py
+          - migrate
+          - --noinput
+        envFrom:
+        - configMapRef:
+            name: django-config
+        - secretRef:
+            name: django-secret
